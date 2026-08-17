@@ -75,3 +75,45 @@ func TestRosStartDateFormat(t *testing.T) {
 		t.Fatalf("rosStartTime = %s, want 00:00:00", got)
 	}
 }
+
+func TestBuildScheduleSchedulers(t *testing.T) {
+	loc := time.UTC
+	now := time.Date(2024, 6, 3, 8, 0, 0, 0, loc) // Monday
+	win := []core.ScheduleWindow{
+		{Day: core.Mon, StartMin: 360, EndMin: 1290},  // 06:00-21:30
+		{Day: core.Wed, StartMin: 480, EndMin: 1080},  // 08:00-18:00
+	}
+	got := buildScheduleSchedulers("bob", win, now, loc)
+	if len(got) != 4 { // 2 windows * (on+off)
+		t.Fatalf("want 4 schedulers, got %d", len(got))
+	}
+	prefix := ScheduleSchedulerPrefix + scheduleKey("bob") + "-"
+	for _, p := range got {
+		if !strings.HasPrefix(p["name"], prefix) {
+			t.Fatalf("scheduler name %q missing idempotency prefix %q", p["name"], prefix)
+		}
+		if p["comment"] != scheduleComment {
+			t.Fatalf("scheduler missing owner comment: %v", p)
+		}
+		if p["interval"] != "7d" {
+			t.Fatalf("scheduler interval = %q, want 7d", p["interval"])
+		}
+		if p["start-date"] == "" || p["start-time"] == "" {
+			t.Fatalf("scheduler missing start-date/start-time: %v", p)
+		}
+	}
+	// Clear (empty windows) => no schedulers, so reconcile removes and adds none.
+	if n := len(buildScheduleSchedulers("bob", nil, now, loc)); n != 0 {
+		t.Fatalf("empty windows should produce 0 schedulers, got %d", n)
+	}
+}
+
+func TestScheduleKeyStable(t *testing.T) {
+	// Same name => same key (idempotent naming across pushes).
+	if scheduleKey("alice") != scheduleKey("alice") {
+		t.Fatal("scheduleKey not stable")
+	}
+	if scheduleKey("alice") == scheduleKey("bob") {
+		t.Fatal("scheduleKey collided for distinct names")
+	}
+}
