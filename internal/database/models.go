@@ -147,8 +147,21 @@ func decryptRouterPassword(r *Router) error {
 
 // DeleteRouter removes a router by ID.
 func DeleteRouter(id int) error {
-	_, err := DB.Exec(`DELETE FROM routers WHERE id=?`, id)
-	return err
+	// FK enforcement is off for this DB (see Init DSN), so ON DELETE CASCADE does
+	// not fire. Clean up dependent hotspot schedules explicitly.
+	tx, err := DB.Begin()
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`DELETE FROM hotspot_user_schedule WHERE router_id=?`, id); err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+	if _, err := tx.Exec(`DELETE FROM routers WHERE id=?`, id); err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+	return tx.Commit()
 }
 
 // --- Settings ---
