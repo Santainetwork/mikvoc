@@ -154,3 +154,20 @@ WHERE source_key != ''
 	}
 	return nil
 }
+
+func migrateV6UserSchedule(tx *sql.Tx) error {
+	if _, err := tx.Exec(`
+CREATE TABLE IF NOT EXISTS hotspot_user_schedule (
+	id        INTEGER PRIMARY KEY AUTOINCREMENT,
+	router_id INTEGER NOT NULL REFERENCES routers(id) ON DELETE CASCADE,
+	user_name TEXT NOT NULL,
+	day       TEXT NOT NULL,
+	start_min INTEGER NOT NULL,
+	end_min   INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_user_schedule_router ON hotspot_user_schedule(router_id, user_name);
+`); err != nil {
+		return fmt.Errorf("create hotspot_user_schedule: %w", err)
+	}
+	return nil
+}

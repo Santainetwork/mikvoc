@@ -8,9 +8,10 @@ import (
 )
 
 type Scheduler struct {
-	pool  *Pool
-	store *repository.Store
-	stop  chan struct{}
+	pool     *Pool
+	store    *repository.Store
+	schedule *ScheduleService
+	stop     chan struct{}
 }
 
 func NewScheduler(pool *Pool, store *repository.Store) *Scheduler {
@@ -19,6 +20,11 @@ func NewScheduler(pool *Pool, store *repository.Store) *Scheduler {
 		store: store,
 		stop:  make(chan struct{}),
 	}
+}
+
+// SetSchedule attaches the ScheduleService so ticks re-push user schedules.
+func (s *Scheduler) SetSchedule(svc *ScheduleService) {
+	s.schedule = svc
 }
 
 func (s *Scheduler) Start() {
@@ -68,6 +74,11 @@ func (s *Scheduler) tick() {
 		if n > 0 {
 			s.pool.InvalidateUsers(rt.ID)
 			log.Printf("[scheduler] removed %d expired users on router=%d (%s)", n, rt.ID, rt.Name)
+		}
+		if s.schedule != nil {
+			if err := s.schedule.PushRouter(rt.ID); err != nil {
+				log.Printf("[scheduler] push schedules router=%d (%s): %v", rt.ID, rt.Name, err)
+			}
 		}
 	}
 }

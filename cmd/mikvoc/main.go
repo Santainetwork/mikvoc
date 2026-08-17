@@ -74,6 +74,7 @@ func main() {
 	templateSvc := service.NewTemplate(pool, store)
 	pppSvc := service.NewPPP(pool)
 	routerManagementSvc := service.NewRouterManagement(pool)
+	scheduleSvc := service.NewSchedule(pool, store)
 
 	app := httpapi.NewApp(store, pool, authSvc, routerSvc, userSvc, profileSvc, genSvc, assetStore)
 	app.Sales = salesSvc
@@ -81,6 +82,7 @@ func main() {
 	app.Template = templateSvc
 	app.PPP = pppSvc
 	app.RouterManagement = routerManagementSvc
+	app.Schedule = scheduleSvc
 	app.SetDBPath(*dbPath)
 	app.SetSecret(appSecret)
 
@@ -96,6 +98,7 @@ func main() {
 	pool.StartKeepAlive(30 * time.Second)
 
 	sched := service.NewScheduler(pool, store)
+	sched.SetSchedule(scheduleSvc)
 	sched.Start()
 
 	// Setup HTTP router

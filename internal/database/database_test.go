@@ -227,7 +227,7 @@ func TestVersionedMigrations(t *testing.T) {
 		versions = append(versions, v)
 	}
 	rows.Close()
-	want := []int{1, 2, 3, 4, 5}
+	want := []int{1, 2, 3, 4, 5, 6}
 	if len(versions) != len(want) {
 		t.Fatalf("versions=%v want %v", versions, want)
 	}
@@ -253,7 +253,7 @@ func TestVersionedMigrations(t *testing.T) {
 		t.Fatalf("second run: %v", err)
 	}
 	var n int
-	if err := DB.QueryRow(`SELECT COUNT(*) FROM schema_migrations`).Scan(&n); err != nil || n != 5 {
+	if err := DB.QueryRow(`SELECT COUNT(*) FROM schema_migrations`).Scan(&n); err != nil || n != 6 {
 		t.Fatalf("after re-run count=%d err=%v", n, err)
 	}
 	if err := DB.QueryRow(`SELECT COUNT(*) FROM pragma_table_info('sales') WHERE name='source_key'`).Scan(&n); err != nil || n != 1 {
@@ -283,7 +283,7 @@ INSERT INTO admins (username, password) VALUES ('admin', 'admin');
 	defer func() { _ = DB.Close() }()
 
 	var n int
-	if err := DB.QueryRow(`SELECT COUNT(*) FROM schema_migrations`).Scan(&n); err != nil || n != 5 {
+	if err := DB.QueryRow(`SELECT COUNT(*) FROM schema_migrations`).Scan(&n); err != nil || n != 6 {
 		t.Fatalf("versions recorded: n=%d err=%v", n, err)
 	}
 	var role string

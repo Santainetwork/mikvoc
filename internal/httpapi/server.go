@@ -40,6 +40,8 @@ func (a *App) RegisterRoutes(r *mux.Router) {
 	protected.HandleFunc("/hotspot/users/export-script", a.HandleExportScript).Methods(http.MethodGet)
 	protected.HandleFunc("/hotspot/users/quickprint", a.HandleQuickPrint).Methods(http.MethodGet)
 	protected.HandleFunc("/hotspot/users/edit", a.HandleUserEdit).Methods(http.MethodPost)
+	protected.HandleFunc("/api/hotspot/user/schedule", a.HandleUserScheduleGet).Methods(http.MethodGet)
+	protected.HandleFunc("/hotspot/users/schedule", a.HandleUserScheduleSave).Methods(http.MethodPost)
 	protected.HandleFunc("/hotspot/users/bulk-disable", a.HandleUserBulkDisable).Methods(http.MethodPost)
 	protected.HandleFunc("/hotspot/users/bulk-profile", a.HandleUserBulkProfile).Methods(http.MethodPost)
 	protected.HandleFunc("/hotspot/users/remove", a.HandleUserRemove).Methods(http.MethodPost)

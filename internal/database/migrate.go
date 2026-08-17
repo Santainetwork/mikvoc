@@ -17,6 +17,7 @@ var migrations = []migration{
 	{3, "admin_role", migrateV3AdminRole},
 	{4, "audit_log", migrateV4AuditLog},
 	{5, "sales_idempotent", migrateV5SalesIdempotent},
+	{6, "user_schedule", migrateV6UserSchedule},
 }
 
 func runMigrations(db *sql.DB) error {

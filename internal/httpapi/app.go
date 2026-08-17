@@ -70,6 +70,7 @@ type App struct {
 	Template         *service.TemplateService
 	PPP              *service.PPPService
 	RouterManagement *service.RouterManagementService
+	Schedule         *service.ScheduleService
 	Store            *repository.Store
 	Assets           *assets.Store
 	DBPath           string

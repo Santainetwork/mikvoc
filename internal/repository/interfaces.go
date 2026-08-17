@@ -46,8 +46,17 @@ type SaleRepo interface {
 	GetSalesTotalByDay(routerID int, from, to string) ([]map[string]interface{}, error)
 }
 
+type ScheduleRepo interface {
+	SaveUserSchedule(routerID int, userName string, windows []core.ScheduleWindow) error
+	GetUserSchedule(routerID int, userName string) ([]core.ScheduleWindow, error)
+	DeleteUserSchedule(routerID int, userName string) error
+	ListScheduledUsers() ([]core.Schedule, error)
+	ListUserSchedulesByRouter(routerID int) ([]core.Schedule, error)
+}
+
 var _ RouterRepo = (*Store)(nil)
 var _ SettingRepo = (*Store)(nil)
 var _ AdminRepo = (*Store)(nil)
 var _ AuditRepo = (*Store)(nil)
 var _ SaleRepo = (*Store)(nil)
+var _ ScheduleRepo = (*Store)(nil)

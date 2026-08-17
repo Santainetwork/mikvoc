@@ -196,6 +196,19 @@
           <input type="text" name="comment" id="edit-comment" class="input"/>
         </div>
       </div>
+      <div class="mt-5 border-t border-border pt-4">
+        <div class="flex items-center justify-between mb-2">
+          <label class="text-sm font-semibold flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[18px] text-primary">schedule</span>
+            Jadwal Aktif (opsional)
+          </label>
+          <button type="button" onclick="addScheduleRow()" class="btn btn-ghost btn-sm">
+            <span class="material-symbols-outlined text-[16px]">add</span> Tambah
+          </button>
+        </div>
+        <p class="text-xs text-muted-foreground mb-2">User otomatis di-enable/disable sesuai window. Kosongkan untuk hapus jadwal.</p>
+        <div id="schedule-rows" class="flex flex-col gap-2"></div>
+      </div>
       <div class="flex items-center justify-end gap-2 mt-6">
         <button type="button" onclick="closeEditUserModal()" class="btn btn-ghost btn-md">Batal</button>
         <button type="submit" class="btn btn-primary btn-md">
@@ -605,6 +618,7 @@ function openEditUserModal(id) {
         sel.appendChild(opt);
       });
       m.classList.remove('hidden');
+      loadUserSchedule(u.name || '');
     })
     .catch(err => window.showToast('Gagal memuat user: ' + err.message, 'destructive', 'error'));
 }
@@ -638,6 +652,9 @@ function submitEditUser(e) {
       if (payload && payload.message) {
         window.showToast(payload.message, 'success', 'check_circle');
       }
+      return saveUserSchedule(document.getElementById('edit-name').value);
+    })
+    .then(() => {
       closeEditUserModal();
       refreshUsersTable();
     });
@@ -656,9 +673,55 @@ function submitEditUser(e) {
 document.addEventListener('DOMContentLoaded', function() {
   const f = document.getElementById('edit-user-form');
   if (f) f.addEventListener('submit', submitEditUser);
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeEditUserModal();
+const SCHED_DAYS = ['mon','tue','wed','thu','fri','sat','sun'];
+function minToHHMM(m){m=m||0;const h=Math.floor(m/60),mm=m%60;return String(h).padStart(2,'0')+':'+String(mm).padStart(2,'0');}
+function addScheduleRow(day, start, end){
+  const box=document.getElementById('schedule-rows');
+  if(!box)return;
+  const row=document.createElement('div');
+  row.className='sched-row flex items-center gap-2';
+  const opts=SCHED_DAYS.map(d=>'<option value="'+d+'"'+(d===day?' selected':'')+'>'+d+'</option>').join('');
+  row.innerHTML=
+    '<select class="input sched-day flex-1">'+opts+'</select>'+
+    '<input type="time" class="input sched-start" value="'+(start||'06:00')+'"/>'+
+    '<span class="text-muted-foreground text-xs">-</span>'+
+    '<input type="time" class="input sched-end" value="'+(end||'22:00')+'"/>'+
+    '<button type="button" class="btn btn-ghost btn-icon" onclick="this.closest(\'.sched-row\').remove()"><span class="material-symbols-outlined text-[18px]">delete</span></button>';
+  box.appendChild(row);
+}
+function loadUserSchedule(name){
+  const box=document.getElementById('schedule-rows');
+  if(box)box.innerHTML='';
+  if(!name)return;
+  fetch('/api/hotspot/user/schedule?user='+encodeURIComponent(name),{headers:{'Accept':'application/json'}})
+    .then(r=>r.json())
+    .then(d=>{
+      if(!d.ok)return;
+      (d.windows||[]).forEach(w=>addScheduleRow(w.day,minToHHMM(w.start_min),minToHHMM(w.end_min)));
+    })
+    .catch(()=>{});
+}
+function collectSchedule(){
+  return Array.from(document.querySelectorAll('#schedule-rows .sched-row')).map(row=>({
+    day: row.querySelector('.sched-day').value,
+    start: row.querySelector('.sched-start').value,
+    end: row.querySelector('.sched-end').value,
+  }));
+}
+function saveUserSchedule(name){
+  if(!name)return Promise.resolve();
+  const windows=collectSchedule();
+  return fetch('/hotspot/users/schedule',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','X-Requested-With':'fetch','Accept':'application/json'},
+    body:JSON.stringify({user:name,windows:windows}),
+  }).then(async res=>{
+    const p=await res.json().catch(()=>null);
+    if(!res.ok||(p&&p.ok===false))throw new Error((p&&p.message)||('HTTP '+res.status));
   });
+}
+document.addEventListener('DOMContentLoaded', function(){
+  document.addEventListener('keydown',(e)=>{ if(e.key==='Escape')closeEditUserModal(); });
 });
 </script>
 {{end}}
