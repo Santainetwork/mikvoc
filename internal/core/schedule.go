@@ -164,3 +164,24 @@ func MinutesSinceMidnight(s string) (int, error) {
 func FormatMin(min int) string {
 	return fmt.Sprintf("%02d:%02d", min/60, min%60)
 }
+
+// IsActiveAt reports whether any window makes the user active at t (in loc).
+// A window matches when t's weekday equals the window day and its minute-of-day
+// is in [StartMin, EndMin). Empty windows => never active.
+func IsActiveAt(windows []ScheduleWindow, t time.Time, loc *time.Location) bool {
+	if loc == nil {
+		loc = time.Local
+	}
+	t = t.In(loc)
+	wd := t.Weekday()
+	minute := t.Hour()*60 + t.Minute()
+	for _, w := range windows {
+		if w.Day.weekday() != wd {
+			continue
+		}
+		if minute >= w.StartMin && minute < w.EndMin {
+			return true
+		}
+	}
+	return false
+}

@@ -97,3 +97,44 @@ func TestFormatMin(t *testing.T) {
 		t.Fatalf("FormatMin(0) = %s", FormatMin(0))
 	}
 }
+
+func TestIsActiveAt(t *testing.T) {
+	// Mon 06:00-21:30
+	win := []ScheduleWindow{{Day: Mon, StartMin: 360, EndMin: 1290}}
+	loc := time.UTC
+	mk := func(y int, mo time.Month, d, h, mi int) time.Time {
+		return time.Date(y, mo, d, h, mi, 0, 0, loc)
+	}
+	// 2024-06-03 is a Monday.
+	if !IsActiveAt(win, mk(2024, 6, 3, 10, 0), loc) {
+		t.Fatal("Mon 10:00 should be active")
+	}
+	if IsActiveAt(win, mk(2024, 6, 3, 5, 59), loc) {
+		t.Fatal("Mon 05:59 should be inactive (before start)")
+	}
+	if IsActiveAt(win, mk(2024, 6, 3, 21, 30), loc) {
+		t.Fatal("Mon 21:30 should be inactive (end exclusive)")
+	}
+	// Tue: no window => inactive all day (acceptance #3).
+	if IsActiveAt(win, mk(2024, 6, 4, 10, 0), loc) {
+		t.Fatal("Tue should be inactive (no window)")
+	}
+	// Empty schedule => never active.
+	if IsActiveAt(nil, mk(2024, 6, 3, 10, 0), loc) {
+		t.Fatal("empty schedule never active")
+	}
+	// Multi-window same day (acceptance #2): 06-09 and 18-21.
+	multi := []ScheduleWindow{
+		{Day: Mon, StartMin: 360, EndMin: 540},
+		{Day: Mon, StartMin: 1080, EndMin: 1260},
+	}
+	if !IsActiveAt(multi, mk(2024, 6, 3, 8, 0), loc) {
+		t.Fatal("Mon 08:00 active (first window)")
+	}
+	if IsActiveAt(multi, mk(2024, 6, 3, 12, 0), loc) {
+		t.Fatal("Mon 12:00 inactive (gap)")
+	}
+	if !IsActiveAt(multi, mk(2024, 6, 3, 19, 0), loc) {
+		t.Fatal("Mon 19:00 active (second window)")
+	}
+}

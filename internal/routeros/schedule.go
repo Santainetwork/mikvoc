@@ -117,5 +117,38 @@ func (c *Client) ReconcileSchedule(userName string, windows []core.ScheduleWindo
 			return err
 		}
 	}
+
+	// Apply the current state immediately so the user is correct between now and
+	// the next scheduler boundary (acceptance: active inside window, disabled
+	// outside; a day with no window is disabled all day). When windows is empty
+	// the schedule was cleared, so leave the user untouched.
+	if len(windows) > 0 {
+		disable := !core.IsActiveAt(windows, now, loc)
+		if err := c.applyUserDisabled(userName, disable); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// applyUserDisabled sets disabled on a hotspot user by name (idempotent, no-op if absent).
+func (c *Client) applyUserDisabled(userName string, disabled bool) error {
+	rows, err := c.Run("/ip/hotspot/user/print", map[string]string{"?name": userName})
+	if err != nil {
+		return err
+	}
+	val := "no"
+	if disabled {
+		val = "yes"
+	}
+	for _, row := range rows {
+		id := row[".id"]
+		if id == "" {
+			continue
+		}
+		if _, err := c.Run("/ip/hotspot/user/set", map[string]string{".id": id, "disabled": val}); err != nil {
+			return err
+		}
+	}
 	return nil
 }

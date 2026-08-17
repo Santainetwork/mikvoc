@@ -19,17 +19,14 @@ func NewSchedule(pool *Pool, store *repository.Store) *ScheduleService {
 	return &ScheduleService{pool: pool, store: store}
 }
 
-// location resolves the configured timezone, defaulting to UTC.
+// location resolves the time frame used to compute scheduler start dates.
+// PRD v1 non-goal: no dedicated timezone; the router applies start-date/start-time
+// on its own clock, so we emit wall-clock values from server-local time. Deploy
+// MikVoc in the same timezone as the routers.
+// ponytail: fixed to server-local (router clock assumption). Upgrade path: add a
+// per-router timezone setting and pass its *time.Location when server != router TZ.
 func (s *ScheduleService) location() *time.Location {
-	name := s.store.GetSetting("timezone")
-	if name == "" {
-		return time.UTC
-	}
-	loc, err := time.LoadLocation(name)
-	if err != nil {
-		return time.UTC
-	}
-	return loc
+	return time.Local
 }
 
 // Get returns the stored windows for a user (may be empty).
