@@ -107,8 +107,11 @@ func (p *Pool) ConnectedCount() int {
 }
 
 func (p *Pool) ConnectAll(routers []core.Router) {
+	sem := make(chan struct{}, 10)
 	for i := range routers {
 		go func(rt core.Router) {
+			sem <- struct{}{}
+			defer func() { <-sem }()
 			if err := p.Connect(&rt); err != nil {
 				log.Printf("[warn] Router %s: %v", rt.IP, err)
 			} else {
@@ -127,6 +130,13 @@ func (p *Pool) RequireClient(id int) (*routeros.Client, error) {
 		return nil, core.ErrNotConnected
 	}
 	return cl, nil
+}
+
+func (p *Pool) CloseAll() {
+	if p == nil {
+		return
+	}
+	p.Clear()
 }
 
 func (p *Pool) Clear() {

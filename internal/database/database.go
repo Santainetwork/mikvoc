@@ -20,6 +20,8 @@ func Init(path string, secrets ...string) error {
 	if err != nil {
 		return fmt.Errorf("open db: %w", err)
 	}
+	db.SetMaxOpenConns(1)
+	db.SetMaxIdleConns(1)
 	DB = db
 	secret := ""
 	if len(secrets) > 0 {

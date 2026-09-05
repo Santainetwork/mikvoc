@@ -311,19 +311,19 @@ func (c *Client) readLength() (uint32, error) {
 		return uint32(b&^0xC0)<<8 | uint32(b2), nil
 	case b&0xE0 == 0xC0:
 		buf := make([]byte, 2)
-		if _, err := c.reader.Read(buf); err != nil {
+		if _, err := io.ReadFull(c.reader, buf); err != nil {
 			return 0, err
 		}
 		return uint32(b&^0xE0)<<16 | uint32(buf[0])<<8 | uint32(buf[1]), nil
 	case b&0xF0 == 0xE0:
 		buf := make([]byte, 3)
-		if _, err := c.reader.Read(buf); err != nil {
+		if _, err := io.ReadFull(c.reader, buf); err != nil {
 			return 0, err
 		}
 		return uint32(b&^0xF0)<<24 | uint32(buf[0])<<16 | uint32(buf[1])<<8 | uint32(buf[2]), nil
 	default:
 		buf := make([]byte, 4)
-		if _, err := c.reader.Read(buf); err != nil {
+		if _, err := io.ReadFull(c.reader, buf); err != nil {
 			return 0, err
 		}
 		return binary.BigEndian.Uint32(buf), nil
