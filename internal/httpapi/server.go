@@ -119,6 +119,7 @@ func (a *App) RegisterRoutes(r *mux.Router) {
 	protected.HandleFunc("/template/assets/{scope}/{kind}.{ext}", a.HandleServeManagedAsset).Methods(http.MethodGet)
 	protected.HandleFunc("/template/download", a.HandleTemplateDownload).Methods(http.MethodGet)
 	protected.HandleFunc("/template/voucher-template", a.HandleSetVoucherTemplate).Methods(http.MethodPost)
+	protected.HandleFunc("/template/voucher-preview", a.HandleVoucherPreview).Methods(http.MethodGet)
 	protected.HandleFunc("/template/preview/assets/{path:.*}", a.HandleTemplatePreviewAsset).Methods(http.MethodGet)
 	protected.HandleFunc("/template/preview/frame", a.HandleTemplatePreviewFrame).Methods(http.MethodGet)
 	protected.HandleFunc("/template/preview", a.HandleTemplatePreview).Methods(http.MethodGet)

@@ -48,12 +48,13 @@ type voucherItem struct {
 }
 
 type voucherRenderData struct {
-	Ctx    voucherContext
-	Items  []voucherItem
-	WithQR bool
-	CSS    template.CSS
-	Count  int
-	Tmpl   string
+	Ctx       voucherContext
+	Items     []voucherItem
+	WithQR    bool
+	CSS       template.CSS
+	Count     int
+	Tmpl      string
+	AutoPrint bool
 }
 
 func newVoucherContext(settings map[string]string, routerName string) voucherContext {
@@ -104,6 +105,13 @@ func generateMultiPrintHTML(tmpl string, settings map[string]string, routerName 
 	return generateVoucherDocument(tmpl, newVoucherContext(settings, routerName), users, metas, withQR)
 }
 
+// generateVoucherPreviewHTML renders vouchers for on-screen preview. Unlike the
+// print path it must not open the print dialog, so the template editor and
+// preview links can embed it directly.
+func generateVoucherPreviewHTML(tmpl string, settings map[string]string, routerName string, users []routeros.HotspotUser, metas map[string]voucherProfileMeta, withQR bool) string {
+	return renderVoucherDocument(tmpl, newVoucherContext(settings, routerName), users, metas, withQR, false)
+}
+
 func buildVoucherItems(ctx voucherContext, users []routeros.HotspotUser, metas map[string]voucherProfileMeta, withQR bool, stackUP bool, qrSize int) []voucherItem {
 	items := make([]voucherItem, 0, len(users))
 	for i, u := range users {
@@ -125,6 +133,10 @@ func buildVoucherItems(ctx voucherContext, users []routeros.HotspotUser, metas m
 }
 
 func generateVoucherDocument(tmpl string, ctx voucherContext, users []routeros.HotspotUser, metas map[string]voucherProfileMeta, withQR bool) string {
+	return renderVoucherDocument(tmpl, ctx, users, metas, withQR, true)
+}
+
+func renderVoucherDocument(tmpl string, ctx voucherContext, users []routeros.HotspotUser, metas map[string]voucherProfileMeta, withQR, autoPrint bool) string {
 	if tmpl == "" {
 		tmpl = "classic"
 	}
@@ -153,12 +165,13 @@ func generateVoucherDocument(tmpl string, ctx voucherContext, users []routeros.H
 	}
 
 	data := voucherRenderData{
-		Ctx:    ctx,
-		Items:  buildVoucherItems(ctx, users, metas, withQR, stackUP, qrSize),
-		WithQR: withQR,
-		CSS:    template.CSS(css + baseVoucherCSS),
-		Count:  len(users),
-		Tmpl:   tmpl,
+		Ctx:       ctx,
+		Items:     buildVoucherItems(ctx, users, metas, withQR, stackUP, qrSize),
+		WithQR:    withQR,
+		CSS:       template.CSS(css + baseVoucherCSS),
+		Count:     len(users),
+		Tmpl:      tmpl,
+		AutoPrint: autoPrint,
 	}
 
 	var buf bytes.Buffer
@@ -361,7 +374,7 @@ const voucherTemplatesHTML = `
 <meta http-equiv="pragma" content="no-cache">
 <title>Voucher-{{.Ctx.BrandName}}</title>{{if .WithQR}}<script src="/static/js/qrious.min.js"></script>{{end}}
 <style>{{.CSS}}</style>
-</head><body onload="window.print()">
+</head><body{{if .AutoPrint}} onload="window.print()"{{end}}>
 <div class="no-print">
   <button class="btn btn-print" onclick="window.print()">Print</button>
   <button class="btn btn-close" onclick="window.close()">Tutup</button>
