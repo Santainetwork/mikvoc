@@ -8,6 +8,7 @@
   </div>
   <div class="flex items-center gap-2">
     {{with .Data}}
+    <span class="badge badge-secondary">{{len .Active}} sesi</span>
     <select id="server-filter" onchange="location.href='/hotspot/active?server='+this.value" class="input h-9 w-auto">
       <option value="">Semua Server</option>
       {{range .Servers}}<option value="{{index . "name"}}" {{if eq $.Data.Server (index . "name")}}selected{{end}}>{{index . "name"}}</option>{{end}}

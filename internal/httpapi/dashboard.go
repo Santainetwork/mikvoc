@@ -117,6 +117,10 @@ func (a *App) HandleTrafficAPI(w http.ResponseWriter, r *http.Request) {
 	if iface == "" {
 		iface = "ether1"
 	}
+	if routeros.IsPPPoEInterface(iface, "") {
+		http.Error(w, `{"error":"interface not allowed"}`, http.StatusBadRequest)
+		return
+	}
 	routerID := sessionRouterID(r)
 
 	tr, err := a.Stats.Traffic(routerID, iface)

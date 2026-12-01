@@ -147,7 +147,7 @@
         <div>
           <div class="flex items-center justify-between mb-1.5">
             <span class="text-sm text-muted-foreground">Memory</span>
-            <span class="text-sm font-medium" id="info-mem">{{formatBytes (parseI64 .FreeMemory)}} free</span>
+            <span class="text-sm font-medium" id="info-mem">{{$.Data.MemUsedPct}}% · {{formatBytes (parseI64 .FreeMemory)}} free</span>
           </div>
           <div class="w-full bg-muted rounded-full h-1.5 overflow-hidden">
             <div class="bg-primary h-1.5 rounded-full transition-all duration-500" id="mem-bar" style="width:{{$.Data.MemUsedPct}}%"></div>
@@ -235,7 +235,7 @@
       }
       if (d.uptime) setText('stat-uptime', d.uptime);
       if (d.free_mem) {
-        setText('info-mem', d.free_mem + ' free');
+        setText('info-mem', (d.mem_pct || 0) + '% · ' + d.free_mem + ' free');
         setWidth('mem-bar', d.mem_pct);
         setText('health-mem', d.mem_pct + '%');
       }
