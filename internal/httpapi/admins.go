@@ -3,6 +3,7 @@ package httpapi
 import (
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"mikvoc/internal/authn"
@@ -168,7 +169,14 @@ func (a *App) HandleAudit(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "store unavailable", http.StatusInternalServerError)
 		return
 	}
-	entries, err := a.Store.ListAudit(100)
+	limit := 100
+	if v, err := strconv.Atoi(r.URL.Query().Get("limit")); err == nil {
+		switch v {
+		case 25, 50, 100, 200:
+			limit = v
+		}
+	}
+	entries, err := a.Store.ListAudit(limit)
 	if err != nil {
 		a.setFlash(w, r, "Error: "+err.Error())
 		entries = nil
@@ -178,6 +186,7 @@ func (a *App) HandleAudit(w http.ResponseWriter, r *http.Request) {
 		ActiveMenu: "audit",
 		Data: map[string]any{
 			"Entries": entries,
+			"Limit":   limit,
 		},
 	})
 }

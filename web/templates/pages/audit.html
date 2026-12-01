@@ -36,6 +36,18 @@
       </tbody>
     </table>
   </div>
+  <div class="flex items-center justify-between flex-wrap gap-3 px-6 py-3 border-t border-border">
+    <span class="text-xs text-muted-foreground">Menampilkan {{len .Entries}} entri log terbaru (maks. {{.Limit}})</span>
+    <form method="get" action="/settings/audit" class="flex items-center gap-2">
+      <label for="audit-limit" class="text-xs text-muted-foreground">Limit entri:</label>
+      <select id="audit-limit" name="limit" onchange="this.form.submit()" class="input h-8 text-xs w-auto">
+        <option value="25"{{if eq .Limit 25}} selected{{end}}>25</option>
+        <option value="50"{{if eq .Limit 50}} selected{{end}}>50</option>
+        <option value="100"{{if eq .Limit 100}} selected{{end}}>100</option>
+        <option value="200"{{if eq .Limit 200}} selected{{end}}>200</option>
+      </select>
+    </form>
+  </div>
 </div>
 {{end}}
 {{end}}

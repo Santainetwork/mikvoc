@@ -150,9 +150,14 @@
 
 <!-- Detail Table -->
 <div class="card overflow-hidden">
-  <div class="flex items-center gap-2 px-6 py-4 border-b border-border">
-    <span class="material-symbols-outlined text-primary text-[18px]">receipt_long</span>
-    <h3 class="text-sm font-semibold">Detail Transaksi</h3>
+  <div class="flex items-center justify-between gap-2 px-6 py-4 border-b border-border">
+    <div class="flex items-center gap-2">
+      <span class="material-symbols-outlined text-primary text-[18px]">receipt_long</span>
+      <h3 class="text-sm font-semibold">Detail Transaksi</h3>
+    </div>
+    {{if .Sales}}
+    <span class="badge badge-secondary">{{len .Sales}} transaksi</span>
+    {{end}}
   </div>
   <div class="overflow-x-auto scrollbar-thin">
     <table class="table">
