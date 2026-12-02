@@ -403,6 +403,34 @@ func normalizeProfileExpiredForm(mode string) string {
 	}
 }
 
+// validProfileScriptNumber reports whether v is empty or a non-negative
+// integer. Used for the price fields, which are written into the on-login
+// script as literal values.
+func validProfileScriptNumber(v string) bool {
+	v = strings.TrimSpace(v)
+	if v == "" {
+		return true
+	}
+	_, err := strconv.ParseUint(v, 10, 64)
+	return err == nil
+}
+
+// validProfileScriptDuration reports whether v is empty or a RouterOS interval
+// such as "30s", "5m", "2h", "1d" or "1w".
+func validProfileScriptDuration(v string) bool {
+	v = strings.TrimSpace(v)
+	if v == "" {
+		return true
+	}
+	switch v[len(v)-1] {
+	case 's', 'm', 'h', 'd', 'w':
+	default:
+		return false
+	}
+	n, err := strconv.ParseUint(v[:len(v)-1], 10, 32)
+	return err == nil && n > 0
+}
+
 func (a *App) finishUserAction(w http.ResponseWriter, r *http.Request, status int, message string, warning bool, extra map[string]any) {
 	if wantsUserActionJSON(r) {
 		if status == 0 {
@@ -1360,6 +1388,15 @@ func (a *App) HandleProfileCreate(w http.ResponseWriter, r *http.Request) {
 	if gracePeriod == "" {
 		gracePeriod = "5m"
 	}
+	// price, sprice and grace_period are written verbatim into the on-login
+	// script. A newline in any of them would close the "# mikvoc-config:"
+	// comment and turn the rest into RouterOS commands executed as root at the
+	// next login, so they are accepted only as data here.
+	if !validProfileScriptNumber(price) || !validProfileScriptNumber(sprice) || !validProfileScriptDuration(gracePeriod) {
+		a.setFlash(w, r, "Error: Harga atau grace period tidak valid.")
+		http.Redirect(w, r, "/hotspot/profiles", http.StatusSeeOther)
+		return
+	}
 
 	if name == "" {
 		a.setFlash(w, r, "Error: Nama profil wajib diisi.")
@@ -1419,6 +1456,12 @@ func (a *App) HandleProfileUpdate(w http.ResponseWriter, r *http.Request) {
 	expiredMode = normalizeProfileExpiredForm(expiredMode)
 	if gracePeriod == "" {
 		gracePeriod = "5m"
+	}
+	// Same guard as create: these three values land in the on-login script.
+	if !validProfileScriptNumber(price) || !validProfileScriptNumber(sprice) || !validProfileScriptDuration(gracePeriod) {
+		a.setFlash(w, r, "Error: Harga atau grace period tidak valid.")
+		http.Redirect(w, r, "/hotspot/profiles", http.StatusSeeOther)
+		return
 	}
 
 	if id == "" {

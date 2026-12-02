@@ -43,3 +43,38 @@ func TestProfileVoucherPricePrefersMikhmonSellingPrice(t *testing.T) {
 		t.Fatalf("fallback got %q", got)
 	}
 }
+
+func TestProfileScriptPriceAndGraceValidation(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		fn   func(string) bool
+		bad  []string
+		good []string
+	}{
+		{
+			name: "price",
+			fn:   validProfileScriptNumber,
+			bad:  []string{"-1", "1.5", "1\n/system reboot", "1; /system reboot"},
+			good: []string{"", "0", "2000", "999999"},
+		},
+		{
+			name: "grace",
+			fn:   validProfileScriptDuration,
+			bad:  []string{"0m", "-1m", "5x", "5m\n/system reboot", "5m; /system reboot"},
+			good: []string{"", "5m", "30s", "2h", "1d", "1w"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, value := range tc.bad {
+				if tc.fn(value) {
+					t.Errorf("accepted unsafe value %q", value)
+				}
+			}
+			for _, value := range tc.good {
+				if !tc.fn(value) {
+					t.Errorf("rejected valid value %q", value)
+				}
+			}
+		})
+	}
+}
