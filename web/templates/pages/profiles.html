@@ -101,7 +101,8 @@
           <th>Shared</th>
           <th>Rate Limit</th>
           <th>Masa Aktif</th>
-          <th>Harga / Jual</th>
+          <th>Harga Modal</th>
+          <th>Harga Jual</th>
           <th>Expired</th>
           <th class="text-right">Aksi</th>
         </tr>
@@ -130,7 +131,9 @@
           </td>
           <td class="text-success font-medium text-xs">
             {{if $p.Price}}{{$.Currency}} {{$p.Price}}{{else}}—{{end}}
-            {{if $p.SellingPrice}} / {{$.Currency}} {{$p.SellingPrice}}{{end}}
+          </td>
+          <td class="text-success font-medium text-xs">
+            {{if $p.SellingPrice}}{{$.Currency}} {{$p.SellingPrice}}{{else}}—{{end}}
           </td>
           <td class="text-muted-foreground text-[11px] uppercase tracking-wider font-semibold">
             {{if $p.ExpiredMode}}{{$p.ExpiredMode}}{{else}}NONE{{end}}
@@ -173,7 +176,7 @@
         <!-- Edit Row (hidden by default) -->
         <tr id="row-edit-{{$p.ID}}" class="hidden bg-primary/5 border-l-2 border-primary">
           <td class="text-muted-foreground text-xs align-top pt-4">✏️</td>
-          <td colspan="7">
+          <td colspan="8">
             <form method="POST" action="/hotspot/profiles/update" class="space-y-3" data-loading>
               <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
               <input type="hidden" name="id" value="{{$p.ID}}"/>
@@ -256,7 +259,7 @@
         <!-- Clone Row (hidden by default) -->
         <tr id="row-clone-{{$p.ID}}" class="hidden bg-success/5 border-l-2 border-success">
           <td class="text-muted-foreground text-xs align-top pt-4">⧉</td>
-          <td colspan="7">
+          <td colspan="8">
             <form method="POST" action="/hotspot/profiles/clone" class="space-y-3" data-loading>
               <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
               <input type="hidden" name="source_id" value="{{$p.ID}}"/>
@@ -288,7 +291,7 @@
         </tr>
         {{else}}
         <tr>
-          <td colspan="8">
+          <td colspan="9">
             <div class="empty-state">
               <span class="material-symbols-outlined text-muted-foreground text-[40px]">dns</span>
               <p class="text-muted-foreground text-sm">Tidak ada profil ditemukan.</p>
