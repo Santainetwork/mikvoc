@@ -26,7 +26,7 @@ func buildProfileOnLoginScript(profileName, expiredMode, validity, lockMac, pric
 	}
 
 	hasExpiry := profileScriptNeedsExpiry(expiredMode, validity)
-	hasRecord := profileScriptNeedsRecord(expiredMode, price)
+	hasRecord := profileScriptNeedsRecord(expiredMode, price, sellingPrice)
 	hasLock := lockMac == "1"
 	if !hasExpiry && !hasRecord && !hasLock {
 		return lines[0]
@@ -53,7 +53,7 @@ func buildProfileOnLoginScript(profileName, expiredMode, validity, lockMac, pric
 		lines = append(lines, `:local comment [/ip hotspot user get [/ip hotspot user find where name="$user"] comment];`)
 	}
 
-	recordLine := buildProfileRecordScriptLine(profileName, validity, price)
+	recordLine := buildProfileRecordScriptLine(profileName, validity, recordPrice(price, sellingPrice))
 	if hasExpiry {
 		lines = append(lines,
 			`:local ucode [:pick $comment 0 2];`,
@@ -110,8 +110,9 @@ func profileScriptNeedsExpiry(expiredMode, validity string) bool {
 	}
 }
 
-func profileScriptNeedsRecord(expiredMode, price string) bool {
-	return expiredMode == "remove_record" || expiredMode == "notice_record" || profileScriptHasNonZeroPrice(price)
+func profileScriptNeedsRecord(expiredMode, price, sellingPrice string) bool {
+	return expiredMode == "remove_record" || expiredMode == "notice_record" ||
+		profileScriptHasNonZeroPrice(recordPrice(price, sellingPrice))
 }
 
 func profileScriptHasNonZeroPrice(price string) bool {
@@ -125,6 +126,18 @@ func profileScriptHasNonZeroPrice(price string) bool {
 		}
 	}
 	return false
+}
+
+// recordPrice is the amount written into a Mikhmon sales record. Upstream
+// Mikhmon writes the cost price there, so every Mikhmon income report under-
+// reports a profile that has a selling price. MikVoc writes the amount the
+// customer actually paid, falling back to cost when no selling price is set,
+// which keeps single-price profiles byte-identical to Mikhmon.
+func recordPrice(price, sellingPrice string) string {
+	if s := strings.TrimSpace(sellingPrice); s != "" && s != "0" {
+		return s
+	}
+	return strings.TrimSpace(price)
 }
 
 func buildProfileRecordScriptLine(profileName, validity, price string) string {

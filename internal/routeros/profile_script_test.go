@@ -68,7 +68,56 @@ func TestNoticeRecordNeedsExpiryAndRecord(t *testing.T) {
 	if !profileScriptNeedsExpiry("notice_record", "1d") {
 		t.Fatal("notice_record must schedule expiry")
 	}
-	if !profileScriptNeedsRecord("notice_record", "0") {
+	if !profileScriptNeedsRecord("notice_record", "0", "0") {
 		t.Fatal("notice_record must create sales record")
+	}
+}
+
+// Upstream Mikhmon writes the cost price into the sales record, so its income
+// report under-reports every profile that has a selling price. MikVoc records
+// what the customer actually paid instead.
+func TestBuildProfileRecordUsesSellingPrice(t *testing.T) {
+	script := buildProfileOnLoginScript("Daily", "none", "", "0", "2000", "5000", "")
+	if !strings.Contains(script, "-|-5000-|-$address") {
+		t.Fatalf("record must carry the selling price: %q", script)
+	}
+	if strings.Contains(script, "-|-2000-|-$address") {
+		t.Fatalf("record must not carry the cost price: %q", script)
+	}
+}
+
+// A profile that sets only the selling price must still produce a record,
+// otherwise the sale never reaches the report.
+func TestBuildProfileRecordFiresOnSellingPriceOnly(t *testing.T) {
+	script := buildProfileOnLoginScript("Daily", "none", "", "0", "", "5000", "")
+	if !strings.Contains(script, "/system script add") {
+		t.Fatalf("selling price alone must trigger a record: %q", script)
+	}
+	if !strings.Contains(script, "-|-5000-|-$address") {
+		t.Fatalf("record must carry the selling price: %q", script)
+	}
+}
+
+// Single-price profiles keep writing the cost, matching Mikhmon byte for byte.
+func TestBuildProfileRecordFallsBackToCost(t *testing.T) {
+	script := buildProfileOnLoginScript("Daily", "none", "", "0", "3000", "", "")
+	if !strings.Contains(script, "-|-3000-|-$address") {
+		t.Fatalf("single-price profile must record the cost: %q", script)
+	}
+}
+
+func TestRecordPrice(t *testing.T) {
+	cases := []struct{ price, selling, want string }{
+		{"2000", "5000", "5000"},
+		{"2000", "", "2000"},
+		{"2000", "0", "2000"},
+		{"", "5000", "5000"},
+		{"", "", ""},
+		{" 2000 ", " 5000 ", "5000"},
+	}
+	for _, tc := range cases {
+		if got := recordPrice(tc.price, tc.selling); got != tc.want {
+			t.Errorf("recordPrice(%q,%q)=%q want %q", tc.price, tc.selling, got, tc.want)
+		}
 	}
 }
